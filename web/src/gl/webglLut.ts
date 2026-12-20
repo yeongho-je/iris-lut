@@ -354,7 +354,7 @@ export const DEFAULT_REF_BY_SCENE: Record<SampleScene['id'], SampleRef['id']> = 
   portrait: 'harbor_twilight',
   street: 'amber_afternoon',
   landscape: 'verdant_greenhouse',
-  illust: 'pastel_rooftop',
+  illust: 'verdant_greenhouse',
 }
 
 function fract(x: number): number {

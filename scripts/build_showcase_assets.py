@@ -35,7 +35,7 @@ DEFAULT_REF_BY_SCENE = {
     "portrait": "harbor_twilight",
     "street": "amber_afternoon",
     "landscape": "verdant_greenhouse",
-    "illust": "pastel_rooftop",
+    "illust": "verdant_greenhouse",
 }
 
 REF_SPECS = [

@@ -344,9 +344,8 @@ export default function StudioPage({
                   type="button"
                   className={`hud-ref-thumb ${refUrl === rf.url ? 'active' : ''}`}
                   onClick={() => {
-                    setDomain(rf.domain)
                     setRefUrl(rf.url)
-                    void runLiveAiMatch(srcUrl, rf.url, rf.domain)
+                    void runLiveAiMatch(srcUrl, rf.url, domain)
                   }}
                   title={lang === 'en' ? rf.labelEn : rf.labelKo}
                 >
