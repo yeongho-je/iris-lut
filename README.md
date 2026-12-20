@@ -19,7 +19,9 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/showcase_banner.jpg" alt="IRIS AI Color Grading — Real FP16 Neural 3D LUT Showcase" width="100%" />
+  <a href="https://yeongho-je.github.io/iris-lut/">
+    <img src="./docs/assets/showcase_banner.webp" alt="IRIS AI Color Grading — Interactive Neural 3D LUT Wipe Comparison" width="100%" />
+  </a>
 </p>
 
 ---

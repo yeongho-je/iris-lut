@@ -1,4 +1,4 @@
-﻿# One-click GitHub publish & release script for IRIS — AI Color Grading
+# One-click GitHub publish & release script for IRIS — AI Color Grading
 # Run after logging in once via: gh auth login
 # Optional: pass -ModelRoot "<folder containing iris-cinema-base & iris-illust-base>" or set $env:IRIS_MODEL_ROOT
 param(

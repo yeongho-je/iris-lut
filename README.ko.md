@@ -19,7 +19,9 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/showcase_banner.jpg" alt="IRIS AI Color Grading — 실제 FP16 신경망 3D LUT 쇼케이스" width="100%" />
+  <a href="https://yeongho-je.github.io/iris-lut/">
+    <img src="./docs/assets/showcase_banner.webp" alt="IRIS AI Color Grading — 신경망 3D LUT 슬라이드 비교" width="100%" />
+  </a>
 </p>
 
 ---

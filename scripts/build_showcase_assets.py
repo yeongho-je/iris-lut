@@ -7,6 +7,7 @@ and independent natural reference stills stored under `web/public/examples/ref_*
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -111,6 +112,17 @@ def _read_srgb(path: Path) -> np.ndarray:
     return np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
 
 
+def _float_to_dithered_pil(arr_01: np.ndarray) -> Image.Image:
+    """Apply deterministic static TPDF IGN dither (matching WebGL2 shader) to eliminate banding."""
+    h, w, _ = arr_01.shape
+    yy, xx = np.meshgrid(np.arange(h, dtype=np.float32), np.arange(w, dtype=np.float32), indexing="ij")
+    n1 = np.mod(52.9829189 * np.mod((xx + 0.5) * 0.06711056 + (yy + 0.5) * 0.00583715, 1.0), 1.0)
+    n2 = np.mod(52.9829189 * np.mod((xx + 17.63) * 0.06711056 + (yy + 32.21) * 0.00583715, 1.0), 1.0)
+    dither = ((n1 - n2) / 255.0)[..., None]
+    u8 = np.clip(np.round((arr_01 + dither) * 255.0), 0, 255).astype(np.uint8)
+    return Image.fromarray(u8)
+
+
 def _draw_rounded_label(
     draw: ImageDraw.ImageDraw,
     xy: tuple[int, int],
@@ -125,6 +137,11 @@ def _draw_rounded_label(
     pad_x, pad_y = 10, 5
     draw.rounded_rectangle([x, y, x + tw + pad_x * 2, y + th + pad_y * 2], radius=8, fill=bg)
     draw.text((x + pad_x, y + pad_y - 1), text, fill=fg, font=font)
+
+
+def _measure_pill_w(draw: ImageDraw.ImageDraw, text: str, font, pad_x: int = 10) -> int:
+    bb = draw.textbbox((0, 0), text, font=font)
+    return (bb[2] - bb[0]) + pad_x * 2
 
 
 def _load_reference_stills() -> tuple[list[dict], dict[str, Path]]:
@@ -250,47 +267,125 @@ def _write_architecture_svg() -> Path:
 
 
 def _build_banner(cards: list[dict]) -> Path:
-    W, H = 1280, 660
-    canvas = Image.new("RGB", (W, H), (9, 13, 24))
-    draw = ImageDraw.Draw(canvas, "RGBA")
-    f_title = _load_font(28, bold=True)
-    f_sub = _load_font(14, bold=False)
-    f_tag = _load_font(13, bold=True)
-    f_sm = _load_font(11, bold=True)
+    """Render a 24-bit truecolor animated WebP wipe comparison banner (side-by-side)."""
+    W, H = 1200, 452
+    vp_w, vp_h = 556, 336
+    y0 = 88
+    xs = [32, 612]
+    pip_w, pip_h = 118, 66
 
-    draw.rectangle([0, 0, W, 5], fill=(56, 189, 248))
-    draw.text((34, 24), "IRIS — AI Color Grading", fill=(248, 250, 252), font=f_title)
-    draw.text((34, 60), "Real FP16 neural inference · Source + Target Reference  ->  Synthesized 3D LUT", fill=(148, 163, 184), font=f_sub)
+    f_title = _load_font(26, bold=True)
+    f_sub = _load_font(13, bold=False)
+    f_cta = _load_font(12, bold=True)
+    f_tag = _load_font(12, bold=True)
+    f_pip = _load_font(10, bold=True)
 
-    row_y = [100, 382]
-    row_h = 250
-    for r_idx, card in enumerate(cards[:2]):
-        y = row_y[r_idx]
-        src_im = _fit_cover(card["src_im"], 380, row_h)
-        ref_im = _fit_cover(card["ref_im"], 380, row_h)
-        out_im = _fit_cover(card["out_im"], 412, row_h)
+    # Static base header canvas
+    base = Image.new("RGB", (W, H), (9, 13, 24))
+    bdraw = ImageDraw.Draw(base, "RGBA")
+    bdraw.rectangle([0, 0, W, 4], fill=(56, 189, 248))
+    bdraw.text((32, 20), "IRIS — AI Color Grading", fill=(248, 250, 252), font=f_title)
+    bdraw.text(
+        (32, 54),
+        "Real FP16 Neural 3D LUT Synthesis  ·  Zero-Server WebGL2  ·  0.00% Monotone Violations",
+        fill=(148, 163, 184),
+        font=f_sub,
+    )
+    cta_txt = "Interactive Live Studio →"
+    cta_w = _measure_pill_w(bdraw, cta_txt, f_cta, pad_x=12)
+    bdraw.rounded_rectangle([W - 32 - cta_w, 26, W - 32, 54], radius=14, fill=(14, 116, 144, 215), outline=(56, 189, 248, 200), width=1)
+    bdraw.text((W - 32 - cta_w + 12, 32), cta_txt, fill=(224, 242, 254), font=f_cta)
 
-        canvas.paste(src_im, (34, y))
-        canvas.paste(ref_im, (434, y))
-        canvas.paste(out_im, (834, y))
+    # Pre-scale images once so static pixels never shimmer between frames
+    prepared = []
+    for idx, card in enumerate(cards[:2]):
+        prepared.append(
+            {
+                "x0": xs[idx],
+                "src": _fit_cover(card["src_im"], vp_w, vp_h),
+                "out": _fit_cover(card["out_im"], vp_w, vp_h),
+                "ref": _fit_cover(card["ref_im"], pip_w, pip_h),
+                "ref_raw": card["ref_im"],
+                "left_lbl": f"Original · {card['label']}",
+                "right_lbl": f"IRIS · {card['model_id']}",
+                "ref_lbl": f"Ref: {card['ref_label']}",
+            }
+        )
 
-        for bx, bw, col in ((34, 380, (51, 65, 85)), (434, 380, (51, 65, 85)), (834, 412, (56, 189, 248))):
-            draw.rectangle([bx, y, bx + bw, y + row_h], outline=col, width=2)
+    def render_frame(split_t: float) -> Image.Image:
+        fr = base.copy()
+        draw = ImageDraw.Draw(fr, "RGBA")
+        for item in prepared:
+            x0 = item["x0"]
+            split_px = max(2, min(vp_w - 2, int(round(split_t * vp_w))))
+            # Full graded image on right, original cropped on left
+            fr.paste(item["out"], (x0, y0))
+            fr.paste(item["src"].crop((0, 0, split_px, vp_h)), (x0, y0))
 
-        _draw_rounded_label(draw, (44, y + 10), f"Original · {card['label']}", (8, 12, 22, 200), (241, 245, 249), f_tag)
-        _draw_rounded_label(draw, (444, y + 10), f"Reference · {card['ref_label']}", (8, 12, 22, 200), (251, 191, 36), f_tag)
-        _draw_rounded_label(draw, (844, y + 10), f"IRIS {card['model_id']} · Neural 3D LUT", (2, 132, 199, 225), (255, 255, 255), f_tag)
+            # Vertical wipe line + center handle with vector chevrons
+            wx = x0 + split_px
+            draw.rectangle([wx - 2, y0, wx + 2, y0 + vp_h], fill=(8, 12, 22, 130))
+            draw.rectangle([wx - 1, y0, wx + 1, y0 + vp_h], fill=(248, 250, 252, 245))
+            cy = y0 + vp_h // 2
+            r = 15
+            draw.ellipse([wx - r, cy - r, wx + r, cy + r], fill=(15, 23, 42, 235), outline=(248, 250, 252, 245), width=2)
+            draw.polygon([(wx - 8, cy), (wx - 3, cy - 5), (wx - 3, cy + 5)], fill=(248, 250, 252, 255))
+            draw.polygon([(wx + 8, cy), (wx + 3, cy - 5), (wx + 3, cy + 5)], fill=(248, 250, 252, 255))
 
-        draw.ellipse([410, y + row_h // 2 - 14, 438, y + row_h // 2 + 14], fill=(15, 23, 42, 240), outline=(56, 189, 248), width=2)
-        draw.text((419, y + row_h // 2 - 9), "+", fill=(248, 250, 252), font=f_tag)
-        draw.ellipse([810, y + row_h // 2 - 14, 838, y + row_h // 2 + 14], fill=(2, 132, 199, 240), outline=(255, 255, 255), width=2)
-        draw.text((818, y + row_h // 2 - 9), "=", fill=(255, 255, 255), font=f_tag)
+            # Viewport frame border
+            draw.rectangle([x0, y0, x0 + vp_w, y0 + vp_h], outline=(56, 189, 248, 220), width=2)
 
-        _draw_rounded_label(draw, (844, y + row_h - 32), f"6-Tetrahedral WebGL2 · {card['domain_label']}", (8, 12, 22, 190), (226, 232, 240), f_sm)
+            # Static top badges (never sliced by wipe line)
+            _draw_rounded_label(draw, (x0 + 12, y0 + 10), item["left_lbl"], (8, 12, 22, 205), (241, 245, 249), f_tag)
+            rw = _measure_pill_w(draw, item["right_lbl"], f_tag, pad_x=10)
+            _draw_rounded_label(draw, (x0 + vp_w - 12 - rw, y0 + 10), item["right_lbl"], (2, 132, 199, 230), (255, 255, 255), f_tag)
 
-    out = DOCS_ASSETS / "showcase_banner.jpg"
-    canvas.save(out, "JPEG", quality=93, subsampling=0, optimize=True)
-    print(f"Showcase banner: {out} ({out.stat().st_size:,} bytes)")
+            # Bottom-left Reference PiP card (auto-expand width if caption exceeds pip_w)
+            px0 = x0 + 12
+            py0 = y0 + vp_h - pip_h - 12
+            lbl_bb = draw.textbbox((0, 0), item["ref_lbl"], font=f_pip)
+            lbl_w = lbl_bb[2] - lbl_bb[0]
+            box_w = max(pip_w, lbl_w + 14)
+            ref_im = _fit_cover(item["ref_raw"], box_w, pip_h) if box_w != pip_w else item["ref"]
+            fr.paste(ref_im, (px0, py0))
+            draw.rectangle([px0, py0 + pip_h - 18, px0 + box_w, py0 + pip_h], fill=(8, 12, 22, 215))
+            draw.text((px0 + 7, py0 + pip_h - 15), item["ref_lbl"], fill=(253, 230, 138), font=f_pip)
+            draw.rectangle([px0, py0, px0 + box_w, py0 + pip_h], outline=(251, 191, 36, 235), width=2)
+        return fr
+
+    # Smooth cosine ping-pong: 26 forward frames + 24 return frames = 50 frames (~3.0s loop)
+    n_fwd = 26
+    fwd_ts = [0.14 + 0.72 * (0.5 - 0.5 * math.cos(math.pi * i / (n_fwd - 1))) for i in range(n_fwd)]
+    fwd_frames = [render_frame(t) for t in fwd_ts]
+    fwd_durs = [420 if i in (0, n_fwd - 1) else 45 for i in range(n_fwd)]
+
+    frames = fwd_frames + list(reversed(fwd_frames[1:-1]))
+    durations = fwd_durs + list(reversed(fwd_durs[1:-1]))
+
+    check_dir = os.environ.get("IRIS_CHECK_DIR")
+    if check_dir:
+        cdir = Path(check_dir)
+        cdir.mkdir(parents=True, exist_ok=True)
+        fwd_frames[0].save(cdir / "banner_check_0.png", "PNG")
+        fwd_frames[n_fwd // 2].save(cdir / "banner_check_mid.png", "PNG")
+        fwd_frames[-1].save(cdir / "banner_check_end.png", "PNG")
+
+    old_jpg = DOCS_ASSETS / "showcase_banner.jpg"
+    if old_jpg.exists():
+        old_jpg.unlink()
+
+    out = DOCS_ASSETS / "showcase_banner.webp"
+    frames[0].save(
+        out,
+        "WEBP",
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        loop=0,
+        quality=88,
+        method=4,
+    )
+    print(f"Animated showcase banner: {out} ({out.stat().st_size / (1024 * 1024):.2f} MB, {len(frames)} frames)")
     return out
 
 
@@ -396,7 +491,7 @@ def main() -> None:
                     "domain_label": domain_label,
                     "src_im": Image.fromarray(np.clip(np.round(src_srgb * 255), 0, 255).astype(np.uint8)),
                     "ref_im": Image.fromarray(np.clip(np.round(ref_srgb * 255), 0, 255).astype(np.uint8)),
-                    "out_im": Image.fromarray(np.clip(np.round(out_arr * 255), 0, 255).astype(np.uint8)),
+                    "out_im": _float_to_dithered_pil(out_arr),
                 }
             print(f"Inferred {scene_id:9s} x {ref_id:18s} ({model_id}): abs_diff={diff:5.2f}/255 dRGB={d_rgb} WC={wc_sep:+5.1f} GM={gm_sep:+5.1f}")
 
