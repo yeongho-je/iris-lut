@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 260" width="1120" height="260" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#11182c"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="260" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1120" height="4" rx="2" fill="url(#acc)"/>
+  <text x="32" y="34" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="1.6">IRIS ARCHITECTURE — RESOLUTION-INDEPENDENT NEURAL 3D LUT SYNTHESIS</text>
+
+  <!-- Node 1 -->
+  <rect x="32" y="64" width="180" height="148" rx="12" fill="#151d33" stroke="#263352" stroke-width="1.5"/>
+  <text x="48" y="90" fill="#38bdf8" font-size="11" font-weight="800">01 · INPUT</text>
+  <text x="48" y="114" fill="#f1f5f9" font-size="14" font-weight="700">Source + Reference</text>
+  <text x="48" y="140" fill="#94a3b8" font-size="11">C¹ Linear-Toe Log Shaper</text>
+  <text x="48" y="158" fill="#94a3b8" font-size="11">Linear Box-Area 64×64×4</text>
+  <text x="48" y="176" fill="#94a3b8" font-size="11">240D Oklab &amp; zone tint</text>
+  <text x="48" y="198" fill="#64748b" font-size="10">EV unbounded &gt;1.0 HDR</text>
+
+  <line x1="212" y1="138" x2="244" y2="138" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Node 2 -->
+  <rect x="249" y="64" width="188" height="148" rx="12" fill="#151d33" stroke="#263352" stroke-width="1.5"/>
+  <text x="265" y="90" fill="#38bdf8" font-size="11" font-weight="800">02 · ENCODER</text>
+  <text x="265" y="114" fill="#f1f5f9" font-size="14" font-weight="700">Fusion v2 Encoder</text>
+  <text x="265" y="140" fill="#94a3b8" font-size="11">Shared Conv Stem</text>
+  <text x="265" y="158" fill="#94a3b8" font-size="11">Spatial Saliency Pooling</text>
+  <text x="265" y="176" fill="#94a3b8" font-size="11">SiLU + LayerNorm + Skip</text>
+  <text x="265" y="198" fill="#64748b" font-size="10">100% active fusion channels</text>
+
+  <line x1="437" y1="138" x2="469" y2="138" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Node 3 -->
+  <rect x="474" y="64" width="210" height="148" rx="12" fill="#151d33" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="490" y="90" fill="#38bdf8" font-size="11" font-weight="800">03 · SYNTHESIS HEAD</text>
+  <text x="490" y="114" fill="#f1f5f9" font-size="14" font-weight="700">Spline + Matrix + SVD</text>
+  <text x="490" y="140" fill="#cbd5e1" font-size="11">• 33-knot monotonic 1D spline</text>
+  <text x="490" y="158" fill="#cbd5e1" font-size="11">• 3×3 residual color matrix</text>
+  <text x="490" y="176" fill="#cbd5e1" font-size="11">• 48-basis balanced SVD bank</text>
+  <text x="490" y="198" fill="#34d399" font-size="10" font-weight="700">0.00% monotonicity violations</text>
+
+  <line x1="684" y1="138" x2="716" y2="138" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Node 4 -->
+  <rect x="721" y="64" width="160" height="148" rx="12" fill="#0d2238" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="737" y="90" fill="#38bdf8" font-size="11" font-weight="800">04 · OUTPUT</text>
+  <text x="737" y="114" fill="#f1f5f9" font-size="14" font-weight="700">3D LUT Lattice</text>
+  <text x="737" y="140" fill="#cbd5e1" font-size="11">33³ Shaper Master LUT</text>
+  <text x="737" y="158" fill="#cbd5e1" font-size="11">Monotone projection</text>
+  <text x="737" y="176" fill="#cbd5e1" font-size="11">17³ / 33³ / 65³ .cube</text>
+  <text x="737" y="198" fill="#34d399" font-size="10" font-weight="700">0.00% inversions</text>
+
+  <line x1="881" y1="138" x2="913" y2="138" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Node 5 -->
+  <rect x="918" y="64" width="170" height="148" rx="12" fill="#151d33" stroke="#263352" stroke-width="1.5"/>
+  <text x="934" y="90" fill="#34d399" font-size="11" font-weight="800">05 · RUNTIME</text>
+  <text x="934" y="114" fill="#f1f5f9" font-size="14" font-weight="700">WebGL2 &amp; .cube</text>
+  <text x="934" y="140" fill="#94a3b8" font-size="11">6-Tetrahedral GPU shader</text>
+  <text x="934" y="158" fill="#94a3b8" font-size="11">Oklab Mix + IGN dithering</text>
+  <text x="934" y="176" fill="#94a3b8" font-size="11">Native 1:1 resolution</text>
+  <text x="934" y="198" fill="#64748b" font-size="10">100% client-side FP16</text>
+
+  <text x="32" y="242" fill="#64748b" font-size="10.5">iris-cinema-base (-12 to +4 EV, Oklab ΔE 3.94)   ·   iris-illust-base (-10 to +2 EV, Oklab ΔE 3.64)   ·   MIT License · Yeongho Je</text>
+</svg>
